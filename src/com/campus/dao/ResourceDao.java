@@ -15,6 +15,9 @@ import java.util.List;
  */
 public class ResourceDao {
 
+    /** 饿汉式单例：类加载时即创建，天然线程安全 */
+    private static final ResourceDao INSTANCE = new ResourceDao();
+
     /** 资源数据文件 */
     private static final String FILE = "resource.txt";
 
@@ -71,5 +74,18 @@ public class ResourceDao {
         }
         return new CampusResource(parts[0].trim(), parts[1].trim(), parts[2].trim(),
                 status, parts[4].trim(), parts[5].trim());
+    }
+
+    /** 私有构造：禁止外部 new。 */
+    private ResourceDao() {
+    }
+
+    /**
+     * 获取资源数据访问单例。
+     *
+     * @return 唯一实例
+     */
+    public static ResourceDao getInstance() {
+        return INSTANCE;
     }
 }

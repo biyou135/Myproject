@@ -1,5 +1,6 @@
 package com.campus.service;
 
+import com.campus.dao.DaoFactory;
 import com.campus.dao.ReserveRecordDao;
 import com.campus.entity.CampusResource;
 import com.campus.entity.ReserveRecord;
@@ -59,18 +60,17 @@ public class ReserveRecordService {
     /** 内存中的预约记录集合 */
     private final List<ReserveRecord> records = new ArrayList<ReserveRecord>();
 
-    /** 使用默认依赖构造。 */
-    public ReserveRecordService() {
-        this(new ReserveRecordDao(), new ResourceService());
-    }
+    /** 饿汉式单例 */
+    private static final ReserveRecordService INSTANCE =
+            new ReserveRecordService(DaoFactory.getReserveRecordDao(), ResourceService.getInstance());
 
     /**
-     * 构造业务层。
+     * 私有构造：依赖由 DaoFactory 与对应单例统一提供。
      *
      * @param reserveRecordDao 预约记录 DAO
      * @param resourceService  资源业务对象
      */
-    public ReserveRecordService(ReserveRecordDao reserveRecordDao, ResourceService resourceService) {
+    private ReserveRecordService(ReserveRecordDao reserveRecordDao, ResourceService resourceService) {
         this.reserveRecordDao = reserveRecordDao;
         this.resourceService = resourceService;
     }
@@ -423,5 +423,14 @@ public class ReserveRecordService {
             throw ParamEmptyException.empty(fieldName);
         }
         return value.trim();
+    }
+
+    /**
+     * 获取预约业务单例。
+     *
+     * @return 唯一实例
+     */
+    public static ReserveRecordService getInstance() {
+        return INSTANCE;
     }
 }

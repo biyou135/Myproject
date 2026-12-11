@@ -1,5 +1,6 @@
 package com.campus.service;
 
+import com.campus.dao.DaoFactory;
 import com.campus.dao.ReserveRecordDao;
 import com.campus.dao.ResourceDao;
 import com.campus.entity.CampusResource;
@@ -43,18 +44,17 @@ public class ResourceService {
     /** 内存中的资源集合 */
     private final List<CampusResource> resources = new ArrayList<CampusResource>();
 
-    /** 使用默认 DAO 构造。 */
-    public ResourceService() {
-        this(new ResourceDao(), new ReserveRecordDao());
-    }
+    /** 饿汉式单例 */
+    private static final ResourceService INSTANCE =
+            new ResourceService(DaoFactory.getResourceDao(), DaoFactory.getReserveRecordDao());
 
     /**
-     * 构造业务层。
+     * 私有构造：依赖由 DaoFactory 统一提供。
      *
      * @param resourceDao       资源 DAO
      * @param reserveRecordDao  预约记录 DAO
      */
-    public ResourceService(ResourceDao resourceDao, ReserveRecordDao reserveRecordDao) {
+    private ResourceService(ResourceDao resourceDao, ReserveRecordDao reserveRecordDao) {
         this.resourceDao = resourceDao;
         this.reserveRecordDao = reserveRecordDao;
     }
@@ -344,5 +344,13 @@ public class ResourceService {
         }
         return false;
     }
-}
 
+    /**
+     * 获取资源业务单例。
+     *
+     * @return 唯一实例
+     */
+    public static ResourceService getInstance() {
+        return INSTANCE;
+    }
+}

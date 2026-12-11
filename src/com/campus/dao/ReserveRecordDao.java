@@ -19,6 +19,9 @@ import java.util.List;
  */
 public class ReserveRecordDao {
 
+    /** 饿汉式单例：类加载时即创建，天然线程安全 */
+    private static final ReserveRecordDao INSTANCE = new ReserveRecordDao();
+
     /** 预约记录数据文件 */
     private static final String FILE = "reserve.txt";
 
@@ -94,5 +97,18 @@ public class ReserveRecordDao {
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    /** 私有构造：禁止外部 new。 */
+    private ReserveRecordDao() {
+    }
+
+    /**
+     * 获取预约记录数据访问单例。
+     *
+     * @return 唯一实例
+     */
+    public static ReserveRecordDao getInstance() {
+        return INSTANCE;
     }
 }

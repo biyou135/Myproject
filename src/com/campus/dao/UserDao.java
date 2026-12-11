@@ -19,6 +19,9 @@ import java.util.List;
  */
 public class UserDao {
 
+    /** 饿汉式单例：类加载时即创建，天然线程安全 */
+    private static final UserDao INSTANCE = new UserDao();
+
     /** 用户数据文件 */
     private static final String FILE = "user.txt";
 
@@ -75,5 +78,18 @@ public class UserDao {
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    /** 私有构造：禁止外部 new。 */
+    private UserDao() {
+    }
+
+    /**
+     * 获取用户数据访问单例。
+     *
+     * @return 唯一实例
+     */
+    public static UserDao getInstance() {
+        return INSTANCE;
     }
 }

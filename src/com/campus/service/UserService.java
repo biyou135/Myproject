@@ -1,5 +1,6 @@
 package com.campus.service;
 
+import com.campus.dao.DaoFactory;
 import com.campus.dao.UserDao;
 import com.campus.entity.User;
 import com.campus.exception.ParamEmptyException;
@@ -37,17 +38,15 @@ public class UserService {
     /** 内存中的用户集合 */
     private final List<User> users = new ArrayList<User>();
 
-    /** 使用默认 DAO 构造。 */
-    public UserService() {
-        this(new UserDao());
-    }
+    /** 饿汉式单例 */
+    private static final UserService INSTANCE = new UserService(DaoFactory.getUserDao());
 
     /**
-     * 构造业务层。
+     * 私有构造：依赖由 DaoFactory 统一提供，业务层不再自己 new DAO。
      *
      * @param userDao 用户数据访问对象
      */
-    public UserService(UserDao userDao) {
+    private UserService(UserDao userDao) {
         this.userDao = userDao;
     }
 
@@ -167,5 +166,14 @@ public class UserService {
         if (password.length() < MIN_PASSWORD_LENGTH) {
             throw ParamEmptyException.illegal("密码长度不能少于 " + MIN_PASSWORD_LENGTH + " 位。");
         }
+    }
+
+    /**
+     * 获取用户业务单例。
+     *
+     * @return 唯一实例
+     */
+    public static UserService getInstance() {
+        return INSTANCE;
     }
 }
