@@ -22,6 +22,10 @@ public class ReserveController extends ControllerSupport {
     /** 预约业务（单例） */
     private final ReserveRecordService reserveService = ReserveRecordService.getInstance();
 
+    /** 日志切面（单例） */
+    private final com.campus.common.aspect.LogAspect logAspect =
+            com.campus.common.aspect.LogAspect.getInstance();
+
     /**
      * 加载预约记录。
      *
@@ -43,7 +47,8 @@ public class ReserveController extends ControllerSupport {
      */
     public Result<ReserveRecord> submit(User student, String resourceId, String startText,
                                         String endText, String remark) {
-        return execute(() -> reserveService.submit(student, resourceId, startText, endText, remark));
+        return execute(() -> logAspect.invoke(reserveService, "submit", student,
+                student, resourceId, startText, endText, remark));
     }
 
     /**
@@ -64,7 +69,7 @@ public class ReserveController extends ControllerSupport {
      * @return 取消后的记录
      */
     public Result<ReserveRecord> cancel(User student, String recordId) {
-        return execute(() -> reserveService.cancel(student, recordId));
+        return execute(() -> logAspect.invoke(reserveService, "cancel", student, student, recordId));
     }
 
     /**
@@ -105,7 +110,7 @@ public class ReserveController extends ControllerSupport {
      * @return 审核后的记录
      */
     public Result<ReserveRecord> auditPass(User admin, String recordId) {
-        return execute(() -> reserveService.auditPass(admin, recordId));
+        return execute(() -> logAspect.invoke(reserveService, "auditPass", admin, admin, recordId));
     }
 
     /**
@@ -117,7 +122,8 @@ public class ReserveController extends ControllerSupport {
      * @return 审核后的记录
      */
     public Result<ReserveRecord> auditReject(User admin, String recordId, String reason) {
-        return execute(() -> reserveService.auditReject(admin, recordId, reason));
+        return execute(() -> logAspect.invoke(reserveService, "auditReject", admin,
+                admin, recordId, reason));
     }
 
     /**

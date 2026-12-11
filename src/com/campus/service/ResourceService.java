@@ -1,5 +1,6 @@
 package com.campus.service;
 
+import com.campus.common.annotation.OperationLog;
 import com.campus.dao.DaoFactory;
 import com.campus.dao.ReserveRecordDao;
 import com.campus.dao.ResourceDao;
@@ -80,6 +81,7 @@ public class ResourceService {
      * @param description 描述
      * @return 新增结果
      */
+    @OperationLog(type = "新增资源", desc = "管理员新增校园资源")
     public Result<CampusResource> add(User operator, String name, String type,
                                       String location, String description) {
         requireAdmin(operator, "新增校园资源");
@@ -123,6 +125,7 @@ public class ResourceService {
      * @param statusText 新状态文本（null 表示不变）
      * @return 修改后的资源
      */
+    @OperationLog(type = "修改资源", desc = "管理员修改资源信息")
     public Result<CampusResource> update(User operator, String id, String name, String type,
                                          String location, String statusText) {
         requireAdmin(operator, "修改资源信息");
@@ -161,6 +164,7 @@ public class ResourceService {
      * @param id       资源编号
      * @return 删除结果
      */
+    @OperationLog(type = "删除资源", desc = "管理员删除资源")
     public Result<Void> delete(User operator, String id) {
         requireAdmin(operator, "删除资源");
         Result<CampusResource> findResult = findById(id);

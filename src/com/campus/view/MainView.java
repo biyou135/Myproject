@@ -1,6 +1,7 @@
 package com.campus.view;
 
 import com.campus.common.Result;
+import com.campus.controller.LogController;
 import com.campus.controller.ReserveController;
 import com.campus.controller.ResourceController;
 import com.campus.controller.UserController;
@@ -25,6 +26,9 @@ public class MainView {
     /** 预约控制器 */
     private final ReserveController reserveController = new ReserveController();
 
+    /** 日志控制器 */
+    private final LogController logController = new LogController();
+
     /**
      * 启动主界面。
      */
@@ -32,8 +36,9 @@ public class MainView {
         int userCount = userController.load();
         int resourceCount = resourceController.load();
         int recordCount = reserveController.load();
+        int logCount = logController.load();
         System.out.println("[持久化] 已加载 " + userCount + " 个用户、" + resourceCount
-                + " 条资源、" + recordCount + " 条预约记录。");
+                + " 条资源、" + recordCount + " 条预约记录、" + logCount + " 条操作日志。");
         showBanner();
 
         boolean running = true;
@@ -62,7 +67,7 @@ public class MainView {
     /** 打印系统横幅。 */
     private void showBanner() {
         System.out.println("==================================================");
-        System.out.println("   校园资源预约管理系统  V4.0（MVC 架构）");
+        System.out.println("   校园资源预约管理系统  V4.2（注解 + AOP 操作日志）");
         System.out.println("==================================================");
         System.out.println("内置管理员账号：admin / 123456");
         System.out.println("分层：view → controller → service → dao");

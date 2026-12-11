@@ -1,6 +1,7 @@
 package com.campus.view;
 
 import com.campus.common.Result;
+import com.campus.controller.LogController;
 import com.campus.controller.ReserveController;
 import com.campus.controller.ResourceController;
 import com.campus.entity.CampusResource;
@@ -20,6 +21,9 @@ public class AdminView {
 
     /** 预约控制器 */
     private final ReserveController reserveController = new ReserveController();
+
+    /** 日志控制器 */
+    private final LogController logController = new LogController();
 
     /**
      * 展示管理员菜单，直到退出登录。
@@ -45,6 +49,8 @@ public class AdminView {
             System.out.println(" 12. 热门资源排行 TopN");
             System.out.println(" 13. 按用户统计预约情况");
             System.out.println(" 14. 全局预约状态汇总");
+            System.out.println(" 15. 查询全部操作日志");
+            System.out.println(" 16. 按操作人筛选日志");
             System.out.println("  0. 退出登录");
             System.out.println("--------------------------------------");
             String choice = ViewUtil.readLine("请选择功能：");
@@ -103,8 +109,13 @@ public class AdminView {
             ViewUtil.showResult(reserveController.statByUser(admin));
         } else if ("14".equals(choice)) {
             ViewUtil.showResult(reserveController.statusSummary(admin));
+        } else if ("15".equals(choice)) {
+            ViewUtil.showResult(logController.listAll(admin));
+        } else if ("16".equals(choice)) {
+            ViewUtil.showResult(logController.listByUser(admin,
+                    ViewUtil.readLine("请输入要筛选的操作人账号：")));
         } else {
-            ViewUtil.showResult(Result.fail("无效的菜单序号，请输入 1~14 或 0。"));
+            ViewUtil.showResult(Result.fail("无效的菜单序号，请输入 1~16 或 0。"));
         }
     }
 
