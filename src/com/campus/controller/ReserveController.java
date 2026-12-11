@@ -2,10 +2,14 @@ package com.campus.controller;
 
 import com.campus.common.Result;
 import com.campus.entity.ReserveRecord;
+import com.campus.entity.ResourceStatDTO;
+import com.campus.entity.UserStatDTO;
 import com.campus.entity.User;
+import com.campus.enums.ReserveStatus;
 import com.campus.service.ReserveRecordService;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * V4.0 预约控制器。
@@ -128,5 +132,48 @@ public class ReserveController extends ControllerSupport {
     public Result<List<ReserveRecord>> query(User admin, String resourceId,
                                              String applicant, String statusText) {
         return execute(() -> reserveService.query(admin, resourceId, applicant, statusText));
+    }
+
+    // ================================================== Stream 统计（V4.1）
+
+    /**
+     * 按资源分组统计预约情况。
+     *
+     * @param admin 操作人
+     * @return 统计结果
+     */
+    public Result<List<ResourceStatDTO>> statByResource(User admin) {
+        return execute(() -> reserveService.statByResource(admin));
+    }
+
+    /**
+     * 热门资源排行 TopN。
+     *
+     * @param admin 操作人
+     * @param topN  取前几名
+     * @return 排行结果
+     */
+    public Result<List<ResourceStatDTO>> hotResources(User admin, int topN) {
+        return execute(() -> reserveService.hotResources(admin, topN));
+    }
+
+    /**
+     * 按用户分组统计预约情况。
+     *
+     * @param admin 操作人
+     * @return 统计结果
+     */
+    public Result<List<UserStatDTO>> statByUser(User admin) {
+        return execute(() -> reserveService.statByUser(admin));
+    }
+
+    /**
+     * 全局预约状态汇总。
+     *
+     * @param admin 操作人
+     * @return 状态 → 数量
+     */
+    public Result<Map<ReserveStatus, Long>> statusSummary(User admin) {
+        return execute(() -> reserveService.statusSummary(admin));
     }
 }

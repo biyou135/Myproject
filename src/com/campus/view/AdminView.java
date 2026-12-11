@@ -41,6 +41,10 @@ public class AdminView {
             System.out.println("  8. 审核通过");
             System.out.println("  9. 审核驳回");
             System.out.println(" 10. 预约条件查询");
+            System.out.println(" 11. 按资源统计预约情况");
+            System.out.println(" 12. 热门资源排行 TopN");
+            System.out.println(" 13. 按用户统计预约情况");
+            System.out.println(" 14. 全局预约状态汇总");
             System.out.println("  0. 退出登录");
             System.out.println("--------------------------------------");
             String choice = ViewUtil.readLine("请选择功能：");
@@ -90,8 +94,17 @@ public class AdminView {
                     ViewUtil.readLine("资源编号（留空表示不限）："),
                     ViewUtil.readLine("申请人账号（留空表示不限）："),
                     ViewUtil.readLine("状态（1.待审核 2.已通过 3.已驳回 4.已取消，留空表示不限）：")));
+        } else if ("11".equals(choice)) {
+            ViewUtil.showResult(reserveController.statByResource(admin));
+        } else if ("12".equals(choice)) {
+            String topText = ViewUtil.readLine("请输入要查看的 TopN（正整数）：");
+            ViewUtil.showResult(reserveController.hotResources(admin, parseIntOrZero(topText)));
+        } else if ("13".equals(choice)) {
+            ViewUtil.showResult(reserveController.statByUser(admin));
+        } else if ("14".equals(choice)) {
+            ViewUtil.showResult(reserveController.statusSummary(admin));
         } else {
-            ViewUtil.showResult(Result.fail("无效的菜单序号，请输入 1~10 或 0。"));
+            ViewUtil.showResult(Result.fail("无效的菜单序号，请输入 1~14 或 0。"));
         }
     }
 
@@ -131,5 +144,19 @@ public class AdminView {
         System.out.println("待驳回记录：" + found.getData());
         ViewUtil.showResult(reserveController.auditReject(admin, recordId,
                 ViewUtil.readLine("请输入驳回原因：")));
+    }
+
+    /**
+     * 把文本安全地转成整数（统计菜单用），非法输入返回 0。
+     *
+     * @param text 文本
+     * @return 整数或 0
+     */
+    private int parseIntOrZero(String text) {
+        try {
+            return Integer.parseInt(text == null ? "" : text.trim());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 }

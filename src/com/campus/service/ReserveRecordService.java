@@ -1,5 +1,8 @@
 package com.campus.service;
 
+import com.campus.entity.ResourceStatDTO;
+import com.campus.entity.UserStatDTO;
+
 import com.campus.dao.DaoFactory;
 import com.campus.dao.ReserveRecordDao;
 import com.campus.entity.CampusResource;
@@ -20,6 +23,7 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -432,5 +436,124 @@ public class ReserveRecordService {
      */
     public static ReserveRecordService getInstance() {
         return INSTANCE;
+    }
+
+    // ================================================== Stream 统计（V4.1）
+
+    /**
+     * 按资源分组统计预约情况（Stream: groupingBy + counting）。
+     *
+     * @param admin 操作人
+     * @return 每个资源的统计结果，按预约总数降序
+     */
+    public Result<List<ResourceStatDTO>> statByResource(User admin) {
+        requireAdmin(admin, "资源预约统计");
+        if (records.isEmpty()) {
+            return Result.fail("当前没有任何预约记录，无法统计。");
+        }
+        Map<String, String> nameById = resourceService.snapshot().stream()
+                .collect(Collectors.toMap(CampusResource::getId, CampusResource::getName, (a, b) -> a));
+        List<ResourceStatDTO> stats = records.stream()
+                .collect(Collectors.groupingBy(ReserveRecord::getResourceId))
+                .entrySet().stream()
+                .map(entry -> buildResourceStat(entry.getKey(),
+                        nameById.getOrDefault(entry.getKey(), "未知资源"), entry.getValue()))
+                .sorted(Comparator.comparingLong(ResourceStatDTO::getTotalCount).reversed()
+                        .thenComparing(ResourceStatDTO::getResourceId))
+                .collect(Collectors.toList());
+        return Result.success("共统计 " + stats.size() + " 个资源。", stats);
+    }
+
+    /**
+     * 热门资源排行 TopN（按预约总数降序取前 N 个）。
+     *
+     * @param admin 操作人
+     * @param topN  取前几名（必须大于 0）
+     * @return 排行结果
+     */
+    public Result<List<ResourceStatDTO>> hotResources(User admin, int topN) {
+        requireAdmin(admin, "热门资源排行");
+        if (topN <= 0) {
+            throw ParamEmptyException.illegal("TopN 必须是大于 0 的整数。");
+        }
+        Result<List<ResourceStatDTO>> all = statByResource(admin);
+        if (!all.isSuccess()) {
+            return all;
+        }
+        List<ResourceStatDTO> top = all.getData().stream()
+                .limit(topN)
+                .collect(Collectors.toList());
+        return Result.success("热门资源 Top" + topN + "：", top);
+    }
+
+    /**
+     * 按用户分组统计个人预约情况。
+     *
+     * @param admin 操作人
+     * @return 每个用户的统计结果，按预约总数降序
+     */
+    public Result<List<UserStatDTO>> statByUser(User admin) {
+        requireAdmin(admin, "用户预约统计");
+        if (records.isEmpty()) {
+            return Result.fail("当前没有任何预约记录，无法统计。");
+        }
+        List<UserStatDTO> stats = records.stream()
+                .collect(Collectors.groupingBy(ReserveRecord::getApplicantUsername))
+                .entrySet().stream()
+                .map(entry -> buildUserStat(entry.getKey(), entry.getValue()))
+                .sorted(Comparator.comparingLong(UserStatDTO::getTotalCount).reversed()
+                        .thenComparing(UserStatDTO::getUsername))
+                .collect(Collectors.toList());
+        return Result.success("共统计 " + stats.size() + " 个用户。", stats);
+    }
+
+    /**
+     * 全局预约状态汇总：每种状态各有多少条。
+     *
+     * @param admin 操作人
+     * @return 状态 → 数量
+     */
+    public Result<Map<ReserveStatus, Long>> statusSummary(User admin) {
+        requireAdmin(admin, "预约状态汇总");
+        if (records.isEmpty()) {
+            return Result.fail("当前没有任何预约记录，无法汇总。");
+        }
+        Map<ReserveStatus, Long> summary = records.stream()
+                .collect(Collectors.groupingBy(ReserveRecord::getStatus,
+                        () -> new java.util.LinkedHashMap<ReserveStatus, Long>(),
+                        Collectors.counting()));
+        return Result.success("全局预约状态汇总：", summary);
+    }
+
+    /**
+     * 构造单个资源的统计 DTO。
+     *
+     * @param resourceId   资源编号
+     * @param resourceName 资源名称
+     * @param list         该资源的预约记录
+     * @return 统计 DTO
+     */
+    private ResourceStatDTO buildResourceStat(String resourceId, String resourceName,
+                                              List<ReserveRecord> list) {
+        long pending = list.stream().filter(r -> ReserveStatus.PENDING.equals(r.getStatus())).count();
+        long pass = list.stream().filter(r -> ReserveStatus.PASS.equals(r.getStatus())).count();
+        long reject = list.stream().filter(r -> ReserveStatus.REJECT.equals(r.getStatus())).count();
+        long cancel = list.stream().filter(r -> ReserveStatus.CANCEL.equals(r.getStatus())).count();
+        return new ResourceStatDTO(resourceId, resourceName, list.size(), pending, pass, reject, cancel);
+    }
+
+    /**
+     * 构造单个用户的统计 DTO。
+     *
+     * @param username 用户名
+     * @param list     该用户的预约记录
+     * @return 统计 DTO
+     */
+    private UserStatDTO buildUserStat(String username, List<ReserveRecord> list) {
+        long pending = list.stream().filter(r -> ReserveStatus.PENDING.equals(r.getStatus())).count();
+        long pass = list.stream().filter(r -> ReserveStatus.PASS.equals(r.getStatus())).count();
+        long reject = list.stream().filter(r -> ReserveStatus.REJECT.equals(r.getStatus())).count();
+        long cancel = list.stream().filter(r -> ReserveStatus.CANCEL.equals(r.getStatus())).count();
+        return new UserStatDTO(username, list.size(), pending, pass, reject, cancel);
     }
 }
