@@ -1,4 +1,4 @@
-package com.campus;
+package com.campus.utils;
 
 /**
  * V2.1 统一业务返回结果：封装「成功与否 + 提示信息 + 返回数据」。

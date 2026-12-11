@@ -1,4 +1,4 @@
-package com.campus;
+package com.campus.exception;
 
 /**
  * 密码错误异常：登录时账号存在但密码不匹配触发。

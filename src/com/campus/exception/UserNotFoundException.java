@@ -1,4 +1,4 @@
-package com.campus;
+package com.campus.exception;
 
 /**
  * 用户不存在异常：登录时账号未注册、或按账号查询用户失败触发。

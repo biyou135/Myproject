@@ -1,4 +1,4 @@
-package com.campus;
+package com.campus.exception;
 
 /**
  * 预约记录不存在异常：按 recordId 查找 / 审核 / 取消预约时编号无效触发。

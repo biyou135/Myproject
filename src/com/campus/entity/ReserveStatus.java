@@ -1,4 +1,4 @@
-package com.campus;
+package com.campus.entity;
 
 /**
  * 预约状态枚举：固定四种合法状态，禁止自由字符串。
@@ -75,3 +75,4 @@ public enum ReserveStatus {
         return label + "(" + name() + ")";
     }
 }
+

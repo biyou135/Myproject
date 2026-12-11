@@ -1,4 +1,4 @@
-package com.campus;
+package com.campus.exception;
 
 /**
  * 用户已存在异常：注册时账号重复触发。

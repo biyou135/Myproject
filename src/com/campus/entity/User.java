@@ -1,4 +1,4 @@
-package com.campus;
+package com.campus.entity;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -115,4 +115,3 @@ public class User {
                 + "(role=" + role + "), 注册时间=" + time + "}";
     }
 }
-

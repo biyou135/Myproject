@@ -1,4 +1,4 @@
-package com.campus;
+package com.campus.utils;
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;

@@ -1,4 +1,4 @@
-package com.campus;
+package com.campus.entity;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;

@@ -1,4 +1,4 @@
-package com.campus;
+package com.campus.exception;
 
 /**
  * 预约状态异常：当前状态不允许执行该操作时触发（例如已驳回的预约再次取消）。
