@@ -1,5 +1,8 @@
 package com.campus.ui.console;
 
+import com.campus.entity.CampusResource;
+import com.campus.entity.ReserveRecord;
+import com.campus.entity.ResourceStatus;
 import com.campus.entity.User;
 import com.campus.exception.BusinessException;
 import com.campus.service.ReserveRecordService;
@@ -15,12 +18,12 @@ import java.util.List;
 import java.util.Scanner;
 
 /**
- * V3.1 控制台视图层（MVC 之前的三层 UI）：只负责收集输入、调用 Service、展示结果。
+ * V3.2 控制台视图层：新增「待审核列表」「审核通过」「审核驳回」入口。
  *
  * <p>层次约束：UI → Service，不直接 new DAO、不写业务判断。</p>
  *
  * @author 课程设计
- * @version V3.1
+ * @version V3.2
  */
 public class ConsoleView {
 
@@ -30,14 +33,11 @@ public class ConsoleView {
     /** 资源业务 */
     private final ResourceService resourceService;
 
-    /** 预约业务（与资源业务共享同一个 ResourceService 实例，保证内存状态一致） */
+    /** 预约业务 */
     private final ReserveRecordService reserveService;
 
     /**
      * 构造视图层。
-     *
-     * <p>三个业务对象全部由入口 {@code SystemMain} 组装好后注入，视图层不 new 任何
-     * Service / Dao —— 组装点只有一处，层与层之间只靠构造器传递依赖。</p>
      *
      * @param userService     用户业务
      * @param resourceService 资源业务
@@ -55,9 +55,6 @@ public class ConsoleView {
 
     /**
      * 统一控制台输出编码为 UTF-8，避免中文乱码。
-     *
-     * <p>JDK 18 起 {@code System.out} 使用 {@code stdout.encoding}（中文 Windows 默认 GBK），
-     * 而 IntelliJ IDEA 控制台按 UTF-8 解码，两者不一致就会显示成乱码。</p>
      */
     public static void initConsoleEncoding() {
         System.setOut(new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8));
@@ -117,10 +114,10 @@ public class ConsoleView {
     /** 打印横幅。 */
     private void showBanner() {
         System.out.println("==================================================");
-        System.out.println("   校园资源预约管理系统  V3.1（三层架构）");
+        System.out.println("   校园资源预约管理系统  V3.2（预约状态机）");
         System.out.println("==================================================");
         System.out.println("内置管理员账号：admin / 123456");
-        System.out.println("分层：ui.console → service → dao");
+        System.out.println("状态机：待审核→通过/驳回，待审核或通过→取消");
     }
 
     /** 打印首页菜单。 */
@@ -148,9 +145,11 @@ public class ConsoleView {
             System.out.println("  3. 修改资源信息");
             System.out.println("  4. 删除资源");
             System.out.println("  5. 资源条件查询");
-            System.out.println("  6. 查询全部预约记录");
-            System.out.println("  7. 审核预约");
-            System.out.println("  8. 预约条件查询");
+            System.out.println("  6. 查看全部预约");
+            System.out.println("  7. 查看待审核预约");
+            System.out.println("  8. 审核通过");
+            System.out.println("  9. 审核驳回");
+            System.out.println(" 10. 预约条件查询");
             System.out.println("  0. 退出登录");
             System.out.println("--------------------------------------");
             String choice = readLine("请选择功能：");
@@ -187,7 +186,7 @@ public class ConsoleView {
             showResult(resourceService.listAll(admin));
         } else if ("3".equals(choice)) {
             String id = readLine("请输入要修改的资源编号：");
-            Result<com.campus.entity.CampusResource> found = resourceService.findById(id == null ? "" : id.trim());
+            Result<CampusResource> found = resourceService.findById(id == null ? "" : id.trim());
             if (!found.isSuccess()) {
                 showResult(found);
                 return;
@@ -205,27 +204,24 @@ public class ConsoleView {
         } else if ("6".equals(choice)) {
             showResult(reserveService.listAll(admin));
         } else if ("7".equals(choice)) {
-            String recordId = readLine("请输入要审核的预约记录编号：");
-            Result<com.campus.entity.ReserveRecord> found = reserveService.findById(recordId);
+            showResult(reserveService.listPending(admin));
+        } else if ("8".equals(choice)) {
+            showResult(reserveService.auditPass(admin, readLine("请输入要审核通过的预约记录编号：")));
+        } else if ("9".equals(choice)) {
+            String recordId = readLine("请输入要驳回的预约记录编号：");
+            Result<ReserveRecord> found = reserveService.findById(recordId);
             if (!found.isSuccess()) {
                 showResult(found);
                 return;
             }
-            System.out.println("待审核记录：" + found.getData());
-            String action = readLine("请选择审核结果（1.通过 2.驳回）：");
-            if ("1".equals(action)) {
-                showResult(reserveService.audit(admin, recordId, true));
-            } else if ("2".equals(action)) {
-                showResult(reserveService.audit(admin, recordId, false));
-            } else {
-                showResult(Result.fail("无效的审核选项，请输入 1 或 2。"));
-            }
-        } else if ("8".equals(choice)) {
+            System.out.println("待驳回记录：" + found.getData());
+            showResult(reserveService.auditReject(admin, recordId, readLine("请输入驳回原因：")));
+        } else if ("10".equals(choice)) {
             showResult(reserveService.query(admin, readLine("资源编号（留空表示不限）："),
                     readLine("申请人账号（留空表示不限）："),
                     readLine("状态（1.待审核 2.已通过 3.已驳回 4.已取消，留空表示不限）：")));
         } else {
-            showResult(Result.fail("无效的菜单序号，请输入 1~8 或 0。"));
+            showResult(Result.fail("无效的菜单序号，请输入 1~10 或 0。"));
         }
     }
 
@@ -242,7 +238,7 @@ public class ConsoleView {
             System.out.println("  1. 查看可预约资源");
             System.out.println("  2. 按名称搜索可预约资源");
             System.out.println("  3. 提交预约申请");
-            System.out.println("  4. 我的预约列表");
+            System.out.println("  4. 我的预约列表（含审核结果与驳回原因）");
             System.out.println("  5. 取消预约");
             System.out.println("  0. 退出登录");
             System.out.println("--------------------------------------");
@@ -275,8 +271,7 @@ public class ConsoleView {
             showResult(resourceService.listAvailable());
         } else if ("2".equals(choice)) {
             String keyword = readLine("请输入资源名称关键字：");
-            showResult(resourceService.filter(com.campus.entity.ResourceStatus.AVAILABLE,
-                    keyword == null ? "" : keyword.trim()));
+            showResult(resourceService.filter(ResourceStatus.AVAILABLE, keyword == null ? "" : keyword.trim()));
         } else if ("3".equals(choice)) {
             showResult(reserveService.submit(student, readLine("请输入要预约的资源编号："),
                     readLine("预约开始时间（yyyy-MM-dd HH:mm）："),

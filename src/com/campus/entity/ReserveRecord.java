@@ -4,13 +4,12 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 /**
- * V3.0 预约记录实体：一条预约申请的全部数据，不含任何业务逻辑。
+ * V3.2 预约记录实体：在 V3.0 基础上补充「驳回原因」与「审核时间」两个审计字段。
  *
- * <p>设计原则（单一职责 / 迪米特法则）：预约实体通过 {@code resourceId} 关联资源，
- * 只保存资源编号，不持有 {@link CampusResource} 对象，也不操作资源内部细节。</p>
+ * <p>实体只承载数据；状态能不能流转由 {@link ReserveStatus} 的规则和 Service 共同保证。</p>
  *
  * @author 课程设计
- * @version V3.0
+ * @version V3.2
  */
 public class ReserveRecord {
 
@@ -41,6 +40,12 @@ public class ReserveRecord {
     /** 预约备注（可选） */
     private String remark;
 
+    /** 驳回原因（管理员驳回时填写，其余状态为空串） */
+    private String rejectReason;
+
+    /** 审核时间（审核通过 / 驳回时回填，待审核时为 null） */
+    private LocalDateTime auditTime;
+
     /** 无参构造方法。 */
     public ReserveRecord() {
     }
@@ -56,10 +61,13 @@ public class ReserveRecord {
      * @param reserveEndTime    使用结束时间
      * @param status            预约状态
      * @param remark            备注
+     * @param rejectReason      驳回原因
+     * @param auditTime         审核时间
      */
     public ReserveRecord(String recordId, String resourceId, String applicantUsername,
                          LocalDateTime applyTime, LocalDateTime reserveStartTime,
-                         LocalDateTime reserveEndTime, ReserveStatus status, String remark) {
+                         LocalDateTime reserveEndTime, ReserveStatus status, String remark,
+                         String rejectReason, LocalDateTime auditTime) {
         this.recordId = recordId;
         this.resourceId = resourceId;
         this.applicantUsername = applicantUsername;
@@ -68,6 +76,8 @@ public class ReserveRecord {
         this.reserveEndTime = reserveEndTime;
         this.status = status;
         this.remark = remark;
+        this.rejectReason = rejectReason;
+        this.auditTime = auditTime;
     }
 
     public String getRecordId() {
@@ -134,10 +144,24 @@ public class ReserveRecord {
         this.remark = remark;
     }
 
+    public String getRejectReason() {
+        return rejectReason;
+    }
+
+    public void setRejectReason(String rejectReason) {
+        this.rejectReason = rejectReason;
+    }
+
+    public LocalDateTime getAuditTime() {
+        return auditTime;
+    }
+
+    public void setAuditTime(LocalDateTime auditTime) {
+        this.auditTime = auditTime;
+    }
+
     /**
      * 判断本预约是否与另一条预约时间段重叠。
-     *
-     * <p>重叠判定：{@code start < otherEnd && end > otherStart}；首尾相接不算重叠。</p>
      *
      * @param other 另一条预约记录
      * @return 重叠返回 true
@@ -148,7 +172,7 @@ public class ReserveRecord {
     }
 
     /**
-     * 输出预约信息。
+     * 输出预约信息，包含审核信息。
      *
      * @return 预约信息字符串
      */
@@ -157,8 +181,11 @@ public class ReserveRecord {
         String start = reserveStartTime == null ? "未知" : reserveStartTime.format(FORMATTER);
         String end = reserveEndTime == null ? "未知" : reserveEndTime.format(FORMATTER);
         String applied = applyTime == null ? "未知" : applyTime.format(FORMATTER);
+        String audited = auditTime == null ? "未审核" : auditTime.format(FORMATTER);
+        String reason = rejectReason == null || rejectReason.isEmpty() ? "无" : rejectReason;
         return "ReserveRecord{编号='" + recordId + "', 资源='" + resourceId + "', 申请人='"
                 + applicantUsername + "', 状态=" + status + ", 使用时间=" + start + " ~ " + end
-                + ", 申请时间=" + applied + ", 备注='" + remark + "'}";
+                + ", 申请时间=" + applied + ", 审核时间=" + audited
+                + ", 驳回原因='" + reason + "', 备注='" + remark + "'}";
     }
 }

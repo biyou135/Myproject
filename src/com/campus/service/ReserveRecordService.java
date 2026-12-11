@@ -23,13 +23,18 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
- * V3.1 预约业务层：提交、查询、取消、审核与资源状态联动。
+ * V3.2 预约业务层：在 V3.0 基础上引入状态机与审核审计信息。
  *
- * <p>设计原则（迪米特法则）：预约业务只通过 resourceId 与资源业务交互，
- * 资源状态变化统一调用 {@link ResourceService#changeStatus}，不直接改资源对象。</p>
+ * <p>本版本相对 V3.0 的变化：
+ * <ol>
+ *   <li>状态流转统一走 {@link ReserveStatus#canTransitTo}，非法流转一律拦截；</li>
+ *   <li>审核拆成「通过」与「驳回」两个方法，驳回必须填写原因，两者都回填审核时间；</li>
+ *   <li>新增「待审核列表」查询，并保证资源被占用（OCCUPIED）时禁止新预约。</li>
+ * </ol>
+ * </p>
  *
  * @author 课程设计
- * @version V3.1
+ * @version V3.2
  */
 public class ReserveRecordService {
 
@@ -82,7 +87,7 @@ public class ReserveRecordService {
     }
 
     /**
-     * 提交预约申请。
+     * 提交预约申请：资源必须可预约，时间合法，且与该资源已通过的预约不重叠。
      *
      * @param student    申请人
      * @param resourceId 资源编号
@@ -102,6 +107,7 @@ public class ReserveRecordService {
         }
         CampusResource resource = resourceResult.getData();
         if (!resource.isAvailable()) {
+            // 资源处于占用或停用状态：任务 11 明确要求自动拦截
             throw new ResourceUnavailableException(id, resource.getStatus().getLabel());
         }
 
@@ -116,7 +122,7 @@ public class ReserveRecordService {
         checkConflict(id, start, end);
 
         ReserveRecord record = new ReserveRecord(nextId(), id, student.getUsername(), LocalDateTime.now(),
-                start, end, ReserveStatus.PENDING, remark == null ? "" : remark.trim());
+                start, end, ReserveStatus.PENDING, remark == null ? "" : remark.trim(), "", null);
         records.add(record);
         reserveRecordDao.saveAll(records);
         return Result.success("预约申请已提交，状态为待审核，请等待管理员审核。", record);
@@ -140,7 +146,7 @@ public class ReserveRecordService {
     }
 
     /**
-     * 取消预约：仅「待审核」或「已通过」可取消。
+     * 取消预约：状态机允许 PENDING / PASS → CANCEL。
      *
      * @param student  当前学生
      * @param recordId 记录编号
@@ -156,12 +162,10 @@ public class ReserveRecordService {
         if (!record.getApplicantUsername().equals(student.getUsername())) {
             throw new PermissionDeniedException("取消他人的预约", student.getRoleName());
         }
-        boolean cancelable = ReserveStatus.PENDING.equals(record.getStatus())
-                || ReserveStatus.PASS.equals(record.getStatus());
-        if (!cancelable) {
+        if (!record.getStatus().canTransitTo(ReserveStatus.CANCEL)) {
             throw new ReserveStatusException("取消", record.getStatus().getLabel());
         }
-        boolean wasPass = ReserveStatus.PASS.equals(record.getStatus());
+        boolean wasPass = record.getStatus().isOccupying();
         record.setStatus(ReserveStatus.CANCEL);
         if (wasPass) {
             resourceService.changeStatus(record.getResourceId(), ResourceStatus.AVAILABLE);
@@ -186,32 +190,78 @@ public class ReserveRecordService {
     }
 
     /**
-     * 审核预约。
+     * 查询待审核列表（只用 PENDING），按申请时间升序方便先到先审。
+     *
+     * @param admin 操作人
+     * @return 待审核记录列表
+     */
+    public Result<List<ReserveRecord>> listPending(User admin) {
+        requireAdmin(admin, "查询待审核预约");
+        List<ReserveRecord> pending = records.stream()
+                .filter(record -> ReserveStatus.PENDING.equals(record.getStatus()))
+                .sorted(Comparator.comparing(ReserveRecord::getApplyTime))
+                .collect(Collectors.toList());
+        if (pending.isEmpty()) {
+            return Result.fail("当前没有待审核的预约。");
+        }
+        return Result.success("共查询到 " + pending.size() + " 条待审核预约。", pending);
+    }
+
+    /**
+     * 审核通过：PENDING → PASS，资源置为占用，回填审核时间。
      *
      * @param admin    操作人
      * @param recordId 记录编号
-     * @param pass     true 表示通过，false 表示驳回
      * @return 审核后的记录
      */
-    public Result<ReserveRecord> audit(User admin, String recordId, boolean pass) {
+    public Result<ReserveRecord> auditPass(User admin, String recordId) {
+        ReserveRecord record = requirePendingForAudit(admin, recordId, "审核通过");
+        record.setStatus(ReserveStatus.PASS);
+        record.setAuditTime(LocalDateTime.now());
+        record.setRejectReason("");
+        resourceService.changeStatus(record.getResourceId(), ResourceStatus.OCCUPIED);
+        reserveRecordDao.saveAll(records);
+        return Result.success("审核通过，资源【" + record.getResourceId() + "】已置为占用。", record);
+    }
+
+    /**
+     * 审核驳回：PENDING → REJECT，必须填写驳回原因，资源状态不变。
+     *
+     * @param admin    操作人
+     * @param recordId 记录编号
+     * @param reason   驳回原因
+     * @return 审核后的记录
+     */
+    public Result<ReserveRecord> auditReject(User admin, String recordId, String reason) {
+        String realReason = requireText(reason, "驳回原因");
+        ReserveRecord record = requirePendingForAudit(admin, recordId, "驳回");
+        record.setStatus(ReserveStatus.REJECT);
+        record.setAuditTime(LocalDateTime.now());
+        record.setRejectReason(realReason);
+        reserveRecordDao.saveAll(records);
+        return Result.success("已驳回该预约，驳回原因：" + realReason, record);
+    }
+
+    /**
+     * 审核前的公共校验：必须管理员、记录必须存在、状态必须允许流转到目标态。
+     *
+     * @param admin    操作人
+     * @param recordId 记录编号
+     * @param action   操作名（用于提示）
+     * @return 待审核的记录
+     */
+    private ReserveRecord requirePendingForAudit(User admin, String recordId, String action) {
         requireAdmin(admin, "审核预约");
         Result<ReserveRecord> findResult = findById(recordId);
         if (!findResult.isSuccess()) {
-            return findResult;
+            throw new com.campus.exception.ReserveRecordNotFoundException(recordId);
         }
         ReserveRecord record = findResult.getData();
-        if (!ReserveStatus.PENDING.equals(record.getStatus())) {
-            throw new ReserveStatusException(pass ? "审核通过" : "驳回", record.getStatus().getLabel());
+        ReserveStatus target = "驳回".equals(action) ? ReserveStatus.REJECT : ReserveStatus.PASS;
+        if (!record.getStatus().canTransitTo(target)) {
+            throw new ReserveStatusException(action, record.getStatus().getLabel());
         }
-        if (pass) {
-            record.setStatus(ReserveStatus.PASS);
-            resourceService.changeStatus(record.getResourceId(), ResourceStatus.OCCUPIED);
-            reserveRecordDao.saveAll(records);
-            return Result.success("审核通过，资源【" + record.getResourceId() + "】已置为占用。", record);
-        }
-        record.setStatus(ReserveStatus.REJECT);
-        reserveRecordDao.saveAll(records);
-        return Result.success("已驳回该预约，资源状态保持不变。", record);
+        return record;
     }
 
     /**
@@ -233,9 +283,8 @@ public class ReserveRecordService {
                 throw ParamEmptyException.illegal("状态只能是 1~4 或留空。");
             }
         }
-        String rid = resourceId == null ? "" : resourceId.trim();
-        String user = applicant == null ? "" : applicant.trim();
-        return filter(rid, user, status);
+        return filter(resourceId == null ? "" : resourceId.trim(),
+                applicant == null ? "" : applicant.trim(), status);
     }
 
     /**
@@ -276,7 +325,7 @@ public class ReserveRecordService {
     }
 
     /**
-     * 时间冲突校验：同一资源已通过的预约若与申请时段重叠，则拒绝。
+     * 时间冲突校验：同一资源已通过的预约若与申请时段重叠则拒绝。
      *
      * @param resourceId 资源编号
      * @param start      开始时间
