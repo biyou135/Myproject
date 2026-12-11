@@ -19,6 +19,10 @@ public class ResourceController extends ControllerSupport {
     /** 资源业务（单例） */
     private final ResourceService resourceService = ResourceService.getInstance();
 
+    /** 日志切面（单例） */
+    private final com.campus.common.aspect.LogAspect logAspect =
+            com.campus.common.aspect.LogAspect.getInstance();
+
     /**
      * 加载资源数据。
      *
@@ -40,7 +44,8 @@ public class ResourceController extends ControllerSupport {
      */
     public Result<CampusResource> add(User operator, String name, String type,
                                       String location, String description) {
-        return execute(() -> resourceService.add(operator, name, type, location, description));
+        return execute(() -> logAspect.invoke(resourceService, "add", operator,
+                operator, name, type, location, description));
     }
 
     /**
@@ -76,7 +81,8 @@ public class ResourceController extends ControllerSupport {
      */
     public Result<CampusResource> update(User operator, String id, String name, String type,
                                          String location, String statusText) {
-        return execute(() -> resourceService.update(operator, id, name, type, location, statusText));
+        return execute(() -> logAspect.invoke(resourceService, "update", operator,
+                operator, id, name, type, location, statusText));
     }
 
     /**
@@ -87,7 +93,7 @@ public class ResourceController extends ControllerSupport {
      * @return 删除结果
      */
     public Result<Void> delete(User operator, String id) {
-        return execute(() -> resourceService.delete(operator, id));
+        return execute(() -> logAspect.invoke(resourceService, "delete", operator, operator, id));
     }
 
     /**

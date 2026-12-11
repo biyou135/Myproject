@@ -1,5 +1,6 @@
 package com.campus.service;
 
+import com.campus.common.annotation.OperationLog;
 import com.campus.entity.ResourceStatDTO;
 import com.campus.entity.UserStatDTO;
 
@@ -100,6 +101,7 @@ public class ReserveRecordService {
      * @param remark     备注
      * @return 新建的预约记录
      */
+    @OperationLog(type = "提交预约", desc = "学生提交预约申请")
     public Result<ReserveRecord> submit(User student, String resourceId,
                                         String startText, String endText, String remark) {
         requireStudent(student, "提交预约申请");
@@ -156,6 +158,7 @@ public class ReserveRecordService {
      * @param recordId 记录编号
      * @return 取消后的记录
      */
+    @OperationLog(type = "取消预约", desc = "学生取消预约")
     public Result<ReserveRecord> cancel(User student, String recordId) {
         requireStudent(student, "取消预约");
         Result<ReserveRecord> findResult = findById(recordId);
@@ -218,6 +221,7 @@ public class ReserveRecordService {
      * @param recordId 记录编号
      * @return 审核后的记录
      */
+    @OperationLog(type = "审核通过", desc = "管理员审核通过预约")
     public Result<ReserveRecord> auditPass(User admin, String recordId) {
         ReserveRecord record = requirePendingForAudit(admin, recordId, "审核通过");
         record.setStatus(ReserveStatus.PASS);
@@ -236,6 +240,7 @@ public class ReserveRecordService {
      * @param reason   驳回原因
      * @return 审核后的记录
      */
+    @OperationLog(type = "审核驳回", desc = "管理员驳回预约")
     public Result<ReserveRecord> auditReject(User admin, String recordId, String reason) {
         String realReason = requireText(reason, "驳回原因");
         ReserveRecord record = requirePendingForAudit(admin, recordId, "驳回");

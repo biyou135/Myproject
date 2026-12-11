@@ -1,5 +1,6 @@
 package com.campus.service;
 
+import com.campus.common.annotation.OperationLog;
 import com.campus.dao.DaoFactory;
 import com.campus.dao.UserDao;
 import com.campus.entity.User;
@@ -72,6 +73,7 @@ public class UserService {
      * @param password 密码
      * @return 登录结果，成功时 data 为当前用户
      */
+    @OperationLog(type = "登录", desc = "用户登录", maskIndexes = {1})
     public Result<User> login(String username, String password) {
         String name = requireText(username, "账号");
         String pwd = requireText(password, "密码");
@@ -96,6 +98,7 @@ public class UserService {
      * @param confirmPassword 确认密码
      * @return 注册结果
      */
+    @OperationLog(type = "注册", desc = "新用户注册", maskIndexes = {1, 2})
     public Result<Void> register(String username, String password, String confirmPassword) {
         String name = requireText(username, "账号");
         checkUsernameFormat(name);

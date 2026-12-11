@@ -17,6 +17,10 @@ public class UserController extends ControllerSupport {
     /** 用户业务（单例） */
     private final UserService userService = UserService.getInstance();
 
+    /** 日志切面（单例） */
+    private final com.campus.common.aspect.LogAspect logAspect =
+            com.campus.common.aspect.LogAspect.getInstance();
+
     /**
      * 加载用户数据（启动时调用一次）。
      *
@@ -34,7 +38,7 @@ public class UserController extends ControllerSupport {
      * @return 登录结果，成功时 data 为当前用户
      */
     public Result<User> login(String username, String password) {
-        return execute(() -> userService.login(username, password));
+        return execute(() -> logAspect.invokeWithName(userService, "login", username, username, password));
     }
 
     /**
@@ -46,6 +50,7 @@ public class UserController extends ControllerSupport {
      * @return 注册结果
      */
     public Result<Void> register(String username, String password, String confirmPassword) {
-        return execute(() -> userService.register(username, password, confirmPassword));
+        return execute(() -> logAspect.invokeWithName(userService, "register", username,
+                username, password, confirmPassword));
     }
 }
