@@ -12,6 +12,7 @@ import com.campus.entity.User;
 import com.campus.common.ParamEmptyException;
 import com.campus.common.PermissionDeniedException;
 import com.campus.common.Result;
+import com.campus.common.util.ObjectReflectUtil;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -134,25 +135,36 @@ public class ResourceService {
             return findResult;
         }
         CampusResource resource = findResult.getData();
+
+        // V4.3：先用一个「补丁对象」收集用户填的新值，字段为 null 表示该项不变
+        CampusResource patchValue = new CampusResource();
         if (name != null && !name.trim().isEmpty()) {
             checkNoSeparator(name.trim(), "资源名称");
-            resource.setName(name.trim());
+            patchValue.setName(name.trim());
         }
         if (type != null && !type.trim().isEmpty()) {
             checkNoSeparator(type.trim(), "资源类型");
-            resource.setType(type.trim());
+            patchValue.setType(type.trim());
         }
         if (location != null && !location.trim().isEmpty()) {
             checkNoSeparator(location.trim(), "位置描述");
-            resource.setLocation(location.trim());
+            patchValue.setLocation(location.trim());
         }
         if (statusText != null && !statusText.trim().isEmpty()) {
             ResourceStatus status = ResourceStatus.parse(statusText.trim());
             if (status == null) {
                 throw ParamEmptyException.illegal("资源状态只能是 AVAILABLE / OCCUPIED / DISABLED 之一。");
             }
-            resource.setStatus(status);
+            patchValue.setStatus(status);
         }
+
+        // 反射判空：用户什么都没填就直接提示，不做无意义的写盘
+        if (ObjectReflectUtil.isAllFieldNull(patchValue)) {
+            throw ParamEmptyException.illegal("没有填写任何要修改的内容，本次修改已取消。");
+        }
+        // 反射拷贝：只覆盖非 null 字段，替代一排 if-else
+        ObjectReflectUtil.copyProperties(patchValue, resource);
+
         resourceDao.saveAll(resources);
         return Result.success("资源修改成功。", resource);
     }

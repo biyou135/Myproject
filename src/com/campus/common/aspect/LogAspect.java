@@ -1,6 +1,7 @@
 package com.campus.common.aspect;
 
 import com.campus.common.PermissionDeniedException;
+import com.campus.common.util.ObjectReflectUtil;
 import com.campus.common.Result;
 import com.campus.common.annotation.OperationLog;
 import com.campus.dao.OperationLogDao;
@@ -300,8 +301,11 @@ public final class LogAspect {
                 text = "null";
             } else if (arg instanceof User) {
                 text = ((User) arg).getUsername();
-            } else {
+            } else if (arg instanceof String || arg instanceof Number || arg instanceof Boolean) {
                 text = String.valueOf(arg);
+            } else {
+                // 复杂对象交给反射工具统一打印，避免每个实体都手写 toString
+                text = ObjectReflectUtil.objectToString(arg);
             }
             sb.append(text.replace(',', '、').replace('\n', ' '));
         }

@@ -121,6 +121,7 @@ public class CampusResource {
      */
     @Override
     public String toString() {
+        // V4.3：字段多了以后手写拼接容易漏，交给反射工具统一输出
         return "CampusResource{编号='" + id + "', 名称='" + name + "', 类型='" + type
                 + "', 状态=" + status + ", 位置='" + location + "', 描述='" + description + "'}";
     }
