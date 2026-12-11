@@ -4,15 +4,15 @@ import com.campus.dao.DaoFactory;
 import com.campus.dao.ReserveRecordDao;
 import com.campus.entity.CampusResource;
 import com.campus.entity.ReserveRecord;
-import com.campus.entity.ReserveStatus;
-import com.campus.entity.ResourceStatus;
+import com.campus.enums.ReserveStatus;
+import com.campus.enums.ResourceStatus;
 import com.campus.entity.User;
-import com.campus.exception.ParamEmptyException;
-import com.campus.exception.PermissionDeniedException;
-import com.campus.exception.ReserveStatusException;
-import com.campus.exception.ReserveTimeConflictException;
-import com.campus.exception.ResourceUnavailableException;
-import com.campus.utils.Result;
+import com.campus.common.ParamEmptyException;
+import com.campus.common.PermissionDeniedException;
+import com.campus.common.ReserveStatusException;
+import com.campus.common.ReserveTimeConflictException;
+import com.campus.common.ResourceUnavailableException;
+import com.campus.common.Result;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -254,7 +254,7 @@ public class ReserveRecordService {
         requireAdmin(admin, "审核预约");
         Result<ReserveRecord> findResult = findById(recordId);
         if (!findResult.isSuccess()) {
-            throw new com.campus.exception.ReserveRecordNotFoundException(recordId);
+            throw new com.campus.common.ReserveRecordNotFoundException(recordId);
         }
         ReserveRecord record = findResult.getData();
         ReserveStatus target = "驳回".equals(action) ? ReserveStatus.REJECT : ReserveStatus.PASS;

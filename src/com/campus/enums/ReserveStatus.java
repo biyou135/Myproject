@@ -1,4 +1,4 @@
-package com.campus.entity;
+package com.campus.enums;
 
 /**
  * V3.2 预约状态枚举：内置状态机规则，非法流转在类型层面就能判断。

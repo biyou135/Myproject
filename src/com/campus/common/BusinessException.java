@@ -1,4 +1,4 @@
-package com.campus.exception;
+package com.campus.common;
 
 /**
  * V1.4 自定义业务异常父类。

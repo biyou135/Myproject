@@ -1,7 +1,7 @@
 package com.campus.dao;
 
 import com.campus.entity.CampusResource;
-import com.campus.entity.ResourceStatus;
+import com.campus.enums.ResourceStatus;
 import com.campus.utils.FileUtil;
 
 import java.util.ArrayList;
@@ -15,10 +15,10 @@ import java.util.List;
  */
 public class ResourceDao {
 
-    /** 饿汉式单例：类加载时即创建，天然线程安全 */
+        /** 饿汉式单例：类加载时即创建，天然线程安全 */
     private static final ResourceDao INSTANCE = new ResourceDao();
 
-    /** 资源数据文件 */
+/** 资源数据文件 */
     private static final String FILE = "resource.txt";
 
     /** 字段分隔符 */

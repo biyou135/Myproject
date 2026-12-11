@@ -1,4 +1,4 @@
-package com.campus.exception;
+package com.campus.common;
 
 /**
  * 参数异常：必填参数缺失、空白或格式不合法时触发。

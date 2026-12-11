@@ -19,10 +19,10 @@ import java.util.List;
  */
 public class UserDao {
 
-    /** 饿汉式单例：类加载时即创建，天然线程安全 */
+        /** 饿汉式单例：类加载时即创建，天然线程安全 */
     private static final UserDao INSTANCE = new UserDao();
 
-    /** 用户数据文件 */
+/** 用户数据文件 */
     private static final String FILE = "user.txt";
 
     /** 字段分隔符 */

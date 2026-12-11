@@ -1,4 +1,4 @@
-package com.campus.exception;
+package com.campus.common;
 
 /**
  * 资源不可预约异常：资源不存在、已占用或已停用时提交预约触发。

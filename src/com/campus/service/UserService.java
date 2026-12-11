@@ -3,10 +3,10 @@ package com.campus.service;
 import com.campus.dao.DaoFactory;
 import com.campus.dao.UserDao;
 import com.campus.entity.User;
-import com.campus.exception.ParamEmptyException;
-import com.campus.exception.PasswordErrorException;
-import com.campus.exception.UserAlreadyExistsException;
-import com.campus.utils.Result;
+import com.campus.common.ParamEmptyException;
+import com.campus.common.PasswordErrorException;
+import com.campus.common.UserAlreadyExistsException;
+import com.campus.common.Result;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -79,7 +79,7 @@ public class UserService {
                 .filter(user -> user.getUsername().equals(name))
                 .findFirst();
         if (!optional.isPresent()) {
-            throw new com.campus.exception.UserNotFoundException(name);
+            throw new com.campus.common.UserNotFoundException(name);
         }
         User user = optional.get();
         if (!user.getPassword().equals(pwd)) {

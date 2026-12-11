@@ -1,5 +1,7 @@
 package com.campus.entity;
 
+import com.campus.enums.ResourceStatus;
+
 /**
  * V2.0 校园资源实体：承载资源数据，不含任何业务逻辑。
  *

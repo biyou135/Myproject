@@ -1,7 +1,7 @@
 package com.campus.dao;
 
 import com.campus.entity.ReserveRecord;
-import com.campus.entity.ReserveStatus;
+import com.campus.enums.ReserveStatus;
 import com.campus.utils.FileUtil;
 
 import java.time.LocalDateTime;
@@ -19,10 +19,10 @@ import java.util.List;
  */
 public class ReserveRecordDao {
 
-    /** 饿汉式单例：类加载时即创建，天然线程安全 */
+        /** 饿汉式单例：类加载时即创建，天然线程安全 */
     private static final ReserveRecordDao INSTANCE = new ReserveRecordDao();
 
-    /** 预约记录数据文件 */
+/** 预约记录数据文件 */
     private static final String FILE = "reserve.txt";
 
     /** 字段分隔符 */

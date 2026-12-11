@@ -5,12 +5,12 @@ import com.campus.dao.ReserveRecordDao;
 import com.campus.dao.ResourceDao;
 import com.campus.entity.CampusResource;
 import com.campus.entity.ReserveRecord;
-import com.campus.entity.ReserveStatus;
-import com.campus.entity.ResourceStatus;
+import com.campus.enums.ReserveStatus;
+import com.campus.enums.ResourceStatus;
 import com.campus.entity.User;
-import com.campus.exception.ParamEmptyException;
-import com.campus.exception.PermissionDeniedException;
-import com.campus.utils.Result;
+import com.campus.common.ParamEmptyException;
+import com.campus.common.PermissionDeniedException;
+import com.campus.common.Result;
 
 import java.util.ArrayList;
 import java.util.Comparator;

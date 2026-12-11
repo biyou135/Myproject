@@ -1,4 +1,4 @@
-package com.campus.exception;
+package com.campus.common;
 
 /**
  * 权限不足异常：越权操作（学生增删改资源、未成年人审核等）触发。

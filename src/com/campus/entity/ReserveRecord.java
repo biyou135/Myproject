@@ -1,5 +1,7 @@
 package com.campus.entity;
 
+import com.campus.enums.ReserveStatus;
+
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 

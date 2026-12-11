@@ -1,4 +1,4 @@
-package com.campus.entity;
+package com.campus.enums;
 
 /**
  * 资源状态枚举：固定三种合法状态，禁止自由字符串。

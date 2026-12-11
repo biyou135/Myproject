@@ -1,4 +1,4 @@
-package com.campus.exception;
+package com.campus.common;
 
 /**
  * 预约时间冲突异常：同一资源已有通过审核的预约，且时间段重叠时触发。
