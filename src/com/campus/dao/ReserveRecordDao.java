@@ -2,7 +2,8 @@ package com.campus.dao;
 
 import com.campus.entity.ReserveRecord;
 import com.campus.enums.ReserveStatus;
-import com.campus.utils.FileUtil;
+import com.campus.common.storage.StorageFactory;
+import com.campus.common.storage.TextStorage;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -19,7 +20,10 @@ import java.util.List;
  */
 public class ReserveRecordDao {
 
-        /** 饿汉式单例：类加载时即创建，天然线程安全 */
+        /** 文本存储（适配器 + 装饰器组合） */
+    private static final TextStorage STORAGE = StorageFactory.getStorage();
+
+    /** 饿汉式单例：类加载时即创建，天然线程安全 */
     private static final ReserveRecordDao INSTANCE = new ReserveRecordDao();
 
 /** 预约记录数据文件 */
@@ -41,7 +45,7 @@ public class ReserveRecordDao {
      */
     public List<ReserveRecord> findAll() {
         List<ReserveRecord> records = new ArrayList<ReserveRecord>();
-        for (String line : FileUtil.readAllLines(FILE)) {
+        for (String line : STORAGE.readLines(FILE)) {
             ReserveRecord record = parse(line);
             if (record != null) {
                 records.add(record);
@@ -67,7 +71,7 @@ public class ReserveRecordDao {
                     + SEPARATOR + record.getStatus().name() + SEPARATOR + record.getRemark()
                     + SEPARATOR + record.getRejectReason() + SEPARATOR + auditTime);
         }
-        FileUtil.writeAllLines(FILE, lines);
+        STORAGE.writeLines(FILE, lines);
     }
 
     /**

@@ -52,6 +52,7 @@ public class AdminView {
             System.out.println(" 15. 查询全部操作日志");
             System.out.println(" 16. 按操作人筛选日志");
             System.out.println(" 17. 并发预约压测（线程池）");
+            System.out.println(" 18. 查看线程池与存储统计");
             System.out.println("  0. 退出登录");
             System.out.println("--------------------------------------");
             String choice = ViewUtil.readLine("请选择功能：");
@@ -119,8 +120,11 @@ public class AdminView {
             String resourceId = ViewUtil.readLine("请输入压测用的资源编号：");
             ViewUtil.showResult(reserveController.stressTest(admin, resourceId,
                     parseIntOrZero(ViewUtil.readLine("请输入并发线程数（1~50）："))));
+        } else if ("18".equals(choice)) {
+            System.out.println("  " + com.campus.common.util.ThreadPoolUtil.status());
+            System.out.println("  " + com.campus.common.storage.StorageFactory.stat());
         } else {
-            ViewUtil.showResult(Result.fail("无效的菜单序号，请输入 1~17 或 0。"));
+            ViewUtil.showResult(Result.fail("无效的菜单序号，请输入 1~18 或 0。"));
         }
     }
 

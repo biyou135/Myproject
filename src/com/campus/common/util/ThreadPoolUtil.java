@@ -120,6 +120,26 @@ public final class ThreadPoolUtil {
     }
 
     /**
+     * 异步执行一个有返回值的计算任务，并等待结果（异步统计用）。
+     *
+     * @param supplier 计算任务
+     * @param <T>      结果类型
+     * @return 计算结果；执行异常返回 null
+     */
+    public static <T> T submitAndGet(java.util.function.Supplier<T> supplier) {
+        java.util.concurrent.FutureTask<T> task = new java.util.concurrent.FutureTask<>(supplier::get);
+        if (!submit(task)) {
+            // 降级：线程池不可用时同步算
+            return supplier.get();
+        }
+        try {
+            return task.get(10, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
      * 获取线程池状态描述（便于演示与日志）。
      *
      * @return 状态文本

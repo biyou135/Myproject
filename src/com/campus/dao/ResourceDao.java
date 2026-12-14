@@ -2,7 +2,8 @@ package com.campus.dao;
 
 import com.campus.entity.CampusResource;
 import com.campus.enums.ResourceStatus;
-import com.campus.utils.FileUtil;
+import com.campus.common.storage.StorageFactory;
+import com.campus.common.storage.TextStorage;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,7 +16,10 @@ import java.util.List;
  */
 public class ResourceDao {
 
-        /** 饿汉式单例：类加载时即创建，天然线程安全 */
+        /** 文本存储（适配器 + 装饰器组合） */
+    private static final TextStorage STORAGE = StorageFactory.getStorage();
+
+    /** 饿汉式单例：类加载时即创建，天然线程安全 */
     private static final ResourceDao INSTANCE = new ResourceDao();
 
 /** 资源数据文件 */
@@ -31,7 +35,7 @@ public class ResourceDao {
      */
     public List<CampusResource> findAll() {
         List<CampusResource> resources = new ArrayList<CampusResource>();
-        for (String line : FileUtil.readAllLines(FILE)) {
+        for (String line : STORAGE.readLines(FILE)) {
             CampusResource resource = parse(line);
             if (resource != null) {
                 resources.add(resource);
@@ -52,7 +56,7 @@ public class ResourceDao {
                     + resource.getType() + SEPARATOR + resource.getStatus().name() + SEPARATOR
                     + resource.getLocation() + SEPARATOR + resource.getDescription());
         }
-        FileUtil.writeAllLines(FILE, lines);
+        STORAGE.writeLines(FILE, lines);
     }
 
     /**

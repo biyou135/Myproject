@@ -1,7 +1,8 @@
 package com.campus.dao;
 
 import com.campus.entity.OperationLogRecord;
-import com.campus.utils.FileUtil;
+import com.campus.common.storage.StorageFactory;
+import com.campus.common.storage.TextStorage;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -24,6 +25,9 @@ public class OperationLogDao {
 
     /** 时间格式 */
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    /** 文本存储（适配器 + 装饰器组合） */
+    private static final TextStorage STORAGE = StorageFactory.getStorage();
 
     /** 饿汉式单例 */
     private static final OperationLogDao INSTANCE = new OperationLogDao();
@@ -48,7 +52,7 @@ public class OperationLogDao {
      */
     public List<OperationLogRecord> findAll() {
         List<OperationLogRecord> logs = new ArrayList<OperationLogRecord>();
-        for (String line : FileUtil.readAllLines(FILE)) {
+        for (String line : STORAGE.readLines(FILE)) {
             OperationLogRecord record = parse(line);
             if (record != null) {
                 logs.add(record);
@@ -72,7 +76,7 @@ public class OperationLogDao {
                     + (log.getOperateTime() == null ? "" : log.getOperateTime().format(FORMATTER))
                     + SEPARATOR + log.getCostMillis());
         }
-        FileUtil.writeAllLines(FILE, lines);
+        STORAGE.writeLines(FILE, lines);
     }
 
     /**

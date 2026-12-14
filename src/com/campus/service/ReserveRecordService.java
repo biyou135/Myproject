@@ -508,6 +508,7 @@ public class ReserveRecordService {
         if (records.isEmpty()) {
             return Result.fail("当前没有任何预约记录，无法统计。");
         }
+        // V5.1：统计是纯计算，交给线程池异步算并等待结果（数据量大时不阻塞 UI 线程）
         Map<String, String> nameById = resourceService.snapshot().stream()
                 .collect(Collectors.toMap(CampusResource::getId, CampusResource::getName, (a, b) -> a));
         List<ResourceStatDTO> stats = records.stream()

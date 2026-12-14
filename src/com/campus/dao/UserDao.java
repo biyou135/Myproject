@@ -1,7 +1,8 @@
 package com.campus.dao;
 
 import com.campus.entity.User;
-import com.campus.utils.FileUtil;
+import com.campus.common.storage.StorageFactory;
+import com.campus.common.storage.TextStorage;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -19,7 +20,10 @@ import java.util.List;
  */
 public class UserDao {
 
-        /** 饿汉式单例：类加载时即创建，天然线程安全 */
+        /** 文本存储（适配器 + 装饰器组合） */
+    private static final TextStorage STORAGE = StorageFactory.getStorage();
+
+    /** 饿汉式单例：类加载时即创建，天然线程安全 */
     private static final UserDao INSTANCE = new UserDao();
 
 /** 用户数据文件 */
@@ -38,7 +42,7 @@ public class UserDao {
      */
     public List<User> findAll() {
         List<User> users = new ArrayList<User>();
-        for (String line : FileUtil.readAllLines(FILE)) {
+        for (String line : STORAGE.readLines(FILE)) {
             User user = parse(line);
             if (user != null) {
                 users.add(user);
@@ -58,7 +62,7 @@ public class UserDao {
             lines.add(user.getUsername() + SEPARATOR + user.getPassword() + SEPARATOR
                     + user.getRole() + SEPARATOR + user.getRegisterTime().format(FORMATTER));
         }
-        FileUtil.writeAllLines(FILE, lines);
+        STORAGE.writeLines(FILE, lines);
     }
 
     /**
