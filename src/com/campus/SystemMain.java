@@ -27,6 +27,11 @@ public class SystemMain {
      */
     public static void main(String[] args) {
         ViewUtil.initConsoleEncoding();
+        // V5.0：注册关闭钩子，保证程序退出时线程池里排队的任务能跑完
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            com.campus.common.util.ThreadPoolUtil.shutdown();
+            System.out.println("[线程池] 已关闭：" + com.campus.common.util.ThreadPoolUtil.status());
+        }));
         new MainView().start();
     }
 }

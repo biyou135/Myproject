@@ -127,6 +127,18 @@ public class ReserveController extends ControllerSupport {
     }
 
     /**
+     * 并发压测（V5.0）。
+     *
+     * @param admin       操作人
+     * @param resourceId  资源编号
+     * @param threadCount 并发线程数
+     * @return 压测结果
+     */
+    public Result<String> stressTest(User admin, String resourceId, int threadCount) {
+        return execute(() -> reserveService.stressTest(admin, resourceId, threadCount));
+    }
+
+    /**
      * 预约条件查询。
      *
      * @param admin      操作人

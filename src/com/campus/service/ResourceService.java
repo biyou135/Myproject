@@ -83,7 +83,7 @@ public class ResourceService {
      * @return 新增结果
      */
     @OperationLog(type = "新增资源", desc = "管理员新增校园资源")
-    public Result<CampusResource> add(User operator, String name, String type,
+    public synchronized Result<CampusResource> add(User operator, String name, String type,
                                       String location, String description) {
         requireAdmin(operator, "新增校园资源");
         String realName = requireText(name, "资源名称");
@@ -127,7 +127,7 @@ public class ResourceService {
      * @return 修改后的资源
      */
     @OperationLog(type = "修改资源", desc = "管理员修改资源信息")
-    public Result<CampusResource> update(User operator, String id, String name, String type,
+    public synchronized Result<CampusResource> update(User operator, String id, String name, String type,
                                          String location, String statusText) {
         requireAdmin(operator, "修改资源信息");
         Result<CampusResource> findResult = findById(id);
@@ -177,7 +177,7 @@ public class ResourceService {
      * @return 删除结果
      */
     @OperationLog(type = "删除资源", desc = "管理员删除资源")
-    public Result<Void> delete(User operator, String id) {
+    public synchronized Result<Void> delete(User operator, String id) {
         requireAdmin(operator, "删除资源");
         Result<CampusResource> findResult = findById(id);
         if (!findResult.isSuccess()) {

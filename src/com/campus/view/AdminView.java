@@ -51,6 +51,7 @@ public class AdminView {
             System.out.println(" 14. 全局预约状态汇总");
             System.out.println(" 15. 查询全部操作日志");
             System.out.println(" 16. 按操作人筛选日志");
+            System.out.println(" 17. 并发预约压测（线程池）");
             System.out.println("  0. 退出登录");
             System.out.println("--------------------------------------");
             String choice = ViewUtil.readLine("请选择功能：");
@@ -114,8 +115,12 @@ public class AdminView {
         } else if ("16".equals(choice)) {
             ViewUtil.showResult(logController.listByUser(admin,
                     ViewUtil.readLine("请输入要筛选的操作人账号：")));
+        } else if ("17".equals(choice)) {
+            String resourceId = ViewUtil.readLine("请输入压测用的资源编号：");
+            ViewUtil.showResult(reserveController.stressTest(admin, resourceId,
+                    parseIntOrZero(ViewUtil.readLine("请输入并发线程数（1~50）："))));
         } else {
-            ViewUtil.showResult(Result.fail("无效的菜单序号，请输入 1~16 或 0。"));
+            ViewUtil.showResult(Result.fail("无效的菜单序号，请输入 1~17 或 0。"));
         }
     }
 

@@ -99,7 +99,7 @@ public class UserService {
      * @return 注册结果
      */
     @OperationLog(type = "注册", desc = "新用户注册", maskIndexes = {1, 2})
-    public Result<Void> register(String username, String password, String confirmPassword) {
+    public synchronized Result<Void> register(String username, String password, String confirmPassword) {
         String name = requireText(username, "账号");
         checkUsernameFormat(name);
         if (exists(name)) {

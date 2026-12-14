@@ -17,6 +17,7 @@ import com.campus.common.ReserveStatusException;
 import com.campus.common.ReserveTimeConflictException;
 import com.campus.common.ResourceUnavailableException;
 import com.campus.common.Result;
+import com.campus.common.util.ThreadPoolUtil;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -102,7 +103,7 @@ public class ReserveRecordService {
      * @return 新建的预约记录
      */
     @OperationLog(type = "提交预约", desc = "学生提交预约申请")
-    public Result<ReserveRecord> submit(User student, String resourceId,
+    public synchronized Result<ReserveRecord> submit(User student, String resourceId,
                                         String startText, String endText, String remark) {
         requireStudent(student, "提交预约申请");
         String id = requireText(resourceId, "资源编号");
@@ -159,7 +160,7 @@ public class ReserveRecordService {
      * @return 取消后的记录
      */
     @OperationLog(type = "取消预约", desc = "学生取消预约")
-    public Result<ReserveRecord> cancel(User student, String recordId) {
+    public synchronized Result<ReserveRecord> cancel(User student, String recordId) {
         requireStudent(student, "取消预约");
         Result<ReserveRecord> findResult = findById(recordId);
         if (!findResult.isSuccess()) {
@@ -222,7 +223,7 @@ public class ReserveRecordService {
      * @return 审核后的记录
      */
     @OperationLog(type = "审核通过", desc = "管理员审核通过预约")
-    public Result<ReserveRecord> auditPass(User admin, String recordId) {
+    public synchronized Result<ReserveRecord> auditPass(User admin, String recordId) {
         ReserveRecord record = requirePendingForAudit(admin, recordId, "审核通过");
         record.setStatus(ReserveStatus.PASS);
         record.setAuditTime(LocalDateTime.now());
@@ -241,7 +242,7 @@ public class ReserveRecordService {
      * @return 审核后的记录
      */
     @OperationLog(type = "审核驳回", desc = "管理员驳回预约")
-    public Result<ReserveRecord> auditReject(User admin, String recordId, String reason) {
+    public synchronized Result<ReserveRecord> auditReject(User admin, String recordId, String reason) {
         String realReason = requireText(reason, "驳回原因");
         ReserveRecord record = requirePendingForAudit(admin, recordId, "驳回");
         record.setStatus(ReserveStatus.REJECT);
@@ -331,6 +332,57 @@ public class ReserveRecordService {
         return optional
                 .map(record -> Result.success("查询成功", record))
                 .orElseGet(() -> Result.fail("预约记录【" + id + "】不存在。"));
+    }
+
+    /**
+     * V5.0 并发压测：用线程池同时提交 N 条一模一样的预约，检验并发安全。
+     *
+     * <p>关注点不是「谁成功了」，而是「数据有没有被写坏」：
+     * 记录编号不能重复、记录条数必须等于成功次数、文件必须仍可正常解析。</p>
+     *
+     * @param admin       操作人（仅管理员可触发）
+     * @param resourceId  资源编号
+     * @param threadCount 并发线程数
+     * @return 压测结果描述
+     */
+    public Result<String> stressTest(User admin, String resourceId, int threadCount) {
+        requireAdmin(admin, "并发压测");
+        if (threadCount <= 0 || threadCount > 50) {
+            throw ParamEmptyException.illegal("并发线程数必须在 1 ~ 50 之间。");
+        }
+        String id = requireText(resourceId, "资源编号");
+        if (!resourceService.findById(id).isSuccess()) {
+            throw new ResourceUnavailableException(id);
+        }
+        // 造一个专门用于压测的学生身份
+        User benchUser = new User("bench-user", "123456", User.ROLE_STUDENT, LocalDateTime.now());
+        int before = records.size();
+        java.util.concurrent.atomic.AtomicInteger success =
+                new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.atomic.AtomicInteger failed =
+                new java.util.concurrent.atomic.AtomicInteger();
+
+        Runnable[] tasks = new Runnable[threadCount];
+        for (int i = 0; i < threadCount; i++) {
+            tasks[i] = () -> {
+                try {
+                    submit(benchUser, id, "2027-07-01 09:00", "2027-07-01 11:00", "并发压测");
+                    success.incrementAndGet();
+                } catch (RuntimeException e) {
+                    failed.incrementAndGet();
+                }
+            };
+        }
+        long start = System.currentTimeMillis();
+        ThreadPoolUtil.invokeAllAndWait(tasks);
+        long cost = System.currentTimeMillis() - start;
+
+        int added = records.size() - before;
+        long distinctIds = records.stream().map(ReserveRecord::getRecordId).distinct().count();
+        boolean idUnique = distinctIds == records.size();
+        return Result.success("并发压测完成：线程数 " + threadCount + "，成功 " + success.get()
+                + "，失败 " + failed.get() + "，新增记录 " + added
+                + "，编号唯一=" + idUnique + "，耗时 " + cost + "ms。");
     }
 
     /**

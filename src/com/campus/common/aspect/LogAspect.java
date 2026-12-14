@@ -2,6 +2,7 @@ package com.campus.common.aspect;
 
 import com.campus.common.PermissionDeniedException;
 import com.campus.common.util.ObjectReflectUtil;
+import com.campus.common.util.ThreadPoolUtil;
 import com.campus.common.Result;
 import com.campus.common.annotation.OperationLog;
 import com.campus.dao.OperationLogDao;
@@ -277,7 +278,8 @@ public final class LogAspect {
                 annotation.desc(), methodName, formatArgs(args, annotation), success,
                 errorMsg == null ? "" : errorMsg, LocalDateTime.now(), cost);
         logs.add(log);
-        logDao.saveAll(logs);
+        // V5.0：日志落盘是纯 IO，放到线程池异步执行，不阻塞用户操作
+        ThreadPoolUtil.submit(() -> logDao.saveAll(logs));
     }
 
     /**
