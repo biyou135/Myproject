@@ -1,5 +1,6 @@
 package com.campus.view;
 
+import com.campus.common.BusinessException;
 import com.campus.common.Result;
 import com.campus.controller.LogController;
 import com.campus.controller.ReserveController;
@@ -33,10 +34,20 @@ public class MainView {
      * 启动主界面。
      */
     public void start() {
-        int userCount = userController.load();
-        int resourceCount = resourceController.load();
-        int recordCount = reserveController.load();
-        int logCount = logController.load();
+        int userCount;
+        int resourceCount;
+        int recordCount;
+        int logCount;
+        try {
+            userCount = userController.load();
+            resourceCount = resourceController.load();
+            recordCount = reserveController.load();
+            logCount = logController.load();
+        } catch (BusinessException e) {
+            // V5.2 容错：数据库不可用等启动期故障，只给中文提示，绝不把堆栈甩给用户
+            System.out.println("[启动失败] " + e.getMessage());
+            return;
+        }
         System.out.println("[持久化] 已加载 " + userCount + " 个用户、" + resourceCount
                 + " 条资源、" + recordCount + " 条预约记录、" + logCount + " 条操作日志。");
         showBanner();

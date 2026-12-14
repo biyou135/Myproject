@@ -27,6 +27,9 @@ public class SystemMain {
      */
     public static void main(String[] args) {
         ViewUtil.initConsoleEncoding();
+        // V5.2 兜底：任何逃逸到最外层的业务异常都转成一行提示
+        Thread.setDefaultUncaughtExceptionHandler((thread, throwable) ->
+                System.out.println("[系统保护] " + throwable.getMessage()));
         // V5.0：注册关闭钩子，保证程序退出时线程池里排队的任务能跑完
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             com.campus.common.util.ThreadPoolUtil.shutdown();

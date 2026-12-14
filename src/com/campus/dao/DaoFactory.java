@@ -1,46 +1,58 @@
 package com.campus.dao;
 
+import com.campus.common.config.ConfigUtil;
+
 /**
- * V3.3 简单工厂：按实体类型返回对应的 DAO 单例。
+ * V5.2 DAO 工厂：按配置返回文件实现或数据库实现，非法配置自动降级为文件。
  *
- * <p>设计原则（单一职责）：所有「DAO 怎么被造出来」的知识集中在这里，
- * 业务层只需要「要一个用户 DAO」，不需要知道具体实现类。</p>
- *
- * <p>设计原则（迪米特法则）：Service 只与工厂打交道，不直接 new DAO。</p>
+ * <p>设计原则（开闭原则）：新增「内存存储」「远程存储」只需加一个实现类，
+ * 在工厂里加一个分支，业务层完全不用改。</p>
  *
  * @author 课程设计
- * @version V3.3
+ * @version V5.2
  */
 public final class DaoFactory {
 
-    /** 工具类禁止实例化。 */
+    /** 是否使用数据库存储（只在类加载时判断一次） */
+    private static final boolean USE_DB = ConfigUtil.STORAGE_DB.equals(ConfigUtil.storageType());
+
+    /** 工厂禁止实例化。 */
     private DaoFactory() {
     }
 
     /**
-     * 获取用户 DAO 单例。
+     * 当前使用的存储类型。
      *
-     * @return 用户 DAO
+     * @return 「file」或「db」
+     */
+    public static String storageType() {
+        return USE_DB ? ConfigUtil.STORAGE_DB : ConfigUtil.STORAGE_FILE;
+    }
+
+    /**
+     * 获取用户 DAO。
+     *
+     * @return 用户 DAO 实现
      */
     public static UserDao getUserDao() {
-        return UserDao.getInstance();
+        return USE_DB ? DbUserDao.getInstance() : FileUserDao.getInstance();
     }
 
     /**
-     * 获取资源 DAO 单例。
+     * 获取资源 DAO。
      *
-     * @return 资源 DAO
+     * @return 资源 DAO 实现
      */
     public static ResourceDao getResourceDao() {
-        return ResourceDao.getInstance();
+        return USE_DB ? DbResourceDao.getInstance() : FileResourceDao.getInstance();
     }
 
     /**
-     * 获取预约记录 DAO 单例。
+     * 获取预约记录 DAO。
      *
-     * @return 预约记录 DAO
+     * @return 预约记录 DAO 实现
      */
     public static ReserveRecordDao getReserveRecordDao() {
-        return ReserveRecordDao.getInstance();
+        return USE_DB ? DbReserveRecordDao.getInstance() : FileReserveRecordDao.getInstance();
     }
 }
